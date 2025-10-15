@@ -8,6 +8,7 @@ import {
 import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { createZToolkit } from "./utils/ztoolkit";
+import { copyAuthorTitle } from "./modules/copy";
 
 async function onStartup() {
   await Promise.all([
@@ -37,6 +38,25 @@ async function onStartup() {
   await Promise.all(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
   );
+
+  // added copy author menu
+  const win = Zotero.getMainWindow();
+  if (!win) return;
+  const doc = win.document;
+
+  // 部分模板里工具菜单的实际 popup 节点 id 可能是 menu_ToolsPopup
+  const popup =
+    doc.getElementById("menu_ToolsPopup") || doc.getElementById("menu_Tools");
+  if (!popup) return;
+
+  // 创建菜单项
+  const mi = doc.createXULElement("menuitem");
+  mi.id = "copy-author-title";
+  mi.setAttribute("label", "Copy Author + Title");
+  mi.addEventListener("command", () => void copyAuthorTitle());
+
+  // 追加到“工具”菜单
+  popup.appendChild(mi);
 
   // Mark initialized as true to confirm plugin loading status
   // outside of the plugin (e.g. scaffold testing process)
@@ -99,6 +119,15 @@ async function onMainWindowUnload(win: Window): Promise<void> {
 }
 
 function onShutdown(): void {
+
+  // added remove copy author menu
+  const win = Zotero.getMainWindow();
+  if (!win) return;
+  const doc = win.document;
+  const mi = doc.getElementById("copy-author-title");
+  if (mi) mi.remove();
+
+
   ztoolkit.unregisterAll();
   addon.data.dialog?.window?.close();
   // Remove addon object
